@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Mood Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Nunito', system-ui, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      padding: 2rem;
+      /* Warm gradient with soft violet and peach */
+      background: linear-gradient(160deg, #e8e4f8 0%, #fce8e8 40%, #f5f0e8 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    /* Main card: holds everything for a clean, elevated look */
+    .app-card {
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 24px;
+      padding: 2.5rem;
+      max-width: 560px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(100, 80, 120, 0.12), 0 4px 20px rgba(0, 0, 0, 0.06);
+      backdrop-filter: blur(10px);
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    h1 {
+      color: #3d3552;
+      font-size: 1.9rem;
+      font-weight: 700;
+      margin: 0 0 0.35rem 0;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: #7a6b9a;
+      font-size: 0.95rem;
+      margin: 0;
+    }
+    /* Grid for all 10 mood buttons — wraps on small screens */
+    .mood-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 520px) {
+      .mood-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    /* Each mood button: big emoji + label, with a subtle tint per mood */
+    .mood-btn {
+      aspect-ratio: 1;
+      border: 2px solid transparent;
+      border-radius: 16px;
+      background: #faf9fc;
+      font-size: 2.25rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.2rem;
+    }
+    .mood-btn:hover {
+      transform: scale(1.06);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+    .mood-btn.selected {
+      border-color: rgba(120, 90, 160, 0.5);
+      box-shadow: 0 8px 28px rgba(120, 90, 160, 0.2);
+      transform: scale(1.05);
+    }
+    /* Optional: very subtle background tint per mood (kept minimal) */
+    .mood-btn[data-mood="very-happy"]:hover, .mood-btn[data-mood="very-happy"].selected { background: #fffbf0; }
+    .mood-btn[data-mood="happy"]:hover, .mood-btn[data-mood="happy"].selected { background: #f8fff0; }
+    .mood-btn[data-mood="excited"]:hover, .mood-btn[data-mood="excited"].selected { background: #fff5f5; }
+    .mood-btn[data-mood="grateful"]:hover, .mood-btn[data-mood="grateful"].selected { background: #f0fff8; }
+    .mood-btn[data-mood="calm"]:hover, .mood-btn[data-mood="calm"].selected { background: #f0f6ff; }
+    .mood-btn[data-mood="neutral"]:hover, .mood-btn[data-mood="neutral"].selected { background: #f5f5f5; }
+    .mood-btn[data-mood="tired"]:hover, .mood-btn[data-mood="tired"].selected { background: #f8f4f0; }
+    .mood-btn[data-mood="anxious"]:hover, .mood-btn[data-mood="anxious"].selected { background: #faf0f5; }
+    .mood-btn[data-mood="sad"]:hover, .mood-btn[data-mood="sad"].selected { background: #f0f4ff; }
+    .mood-btn[data-mood="very-sad"]:hover, .mood-btn[data-mood="very-sad"].selected { background: #f0f0f8; }
+    .mood-btn .label {
+      font-size: 0.55rem;
+      font-weight: 600;
+      color: #5a4d7a;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    /* Message area with a soft pill-style background */
+    .message {
+      min-height: 2.5rem;
+      color: #4a3f6b;
+      font-size: 1.05rem;
+      font-weight: 600;
+      margin: 0 0 0.35rem 0;
+      padding: 0.6rem 1rem;
+      text-align: center;
+      background: linear-gradient(135deg, #f5f0fc 0%, #fef5f5 100%);
+      border-radius: 12px;
+      border: 1px solid rgba(200, 180, 220, 0.4);
+    }
+    /* Small text: "Last mood selected at HH:MM" */
+    .last-selected {
+      font-size: 0.8rem;
+      color: #8a7da8;
+      margin: 0 0 1.5rem 0;
+      text-align: center;
+      min-height: 1.25rem;
+    }
+    /* Subtle scale animation when a mood button is clicked */
+    @keyframes mood-pop {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.2); }
+      100% { transform: scale(1.05); }
+    }
+    .mood-btn.pop {
+      animation: mood-pop 0.3s ease;
+    }
+    /* Summary card: session counts in a clean list */
+    .summary {
+      background: linear-gradient(180deg, #faf8fc 0%, #f5f2f8 100%);
+      border: 1px solid rgba(200, 190, 220, 0.5);
+      border-radius: 16px;
+      padding: 1.25rem 1.5rem;
+    }
+    .summary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+    .summary h2 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #5a4d7a;
+      margin: 0;
+    }
+    .summary ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 0.8rem;
+      color: #6b5d85;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.25rem 1.5rem;
+    }
+    .summary li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.3rem 0;
+      border-bottom: 1px solid rgba(200, 190, 220, 0.3);
+    }
+    .summary li:last-child,
+    .summary li:nth-last-child(2):nth-child(odd) { border-bottom: none; }
+    /* Reset button: clear session counts */
+    .btn-reset {
+      font-family: 'Nunito', system-ui, sans-serif;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #7a6b9a;
+      background: transparent;
+      border: 1px solid rgba(122, 107, 154, 0.4);
+      border-radius: 8px;
+      padding: 0.35rem 0.65rem;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-reset:hover {
+      background: rgba(122, 107, 154, 0.12);
+      color: #5a4d7a;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-card">
+    <header class="header">
+      <h1>Daily Mood Tracker</h1>
+      <p class="subtitle">How are you feeling? Tap a mood below.</p>
+    </header>
+
+    <!-- 10 mood options: original 5 + Excited, Calm, Anxious, Tired, Grateful -->
+    <div class="mood-grid">
+      <button type="button" class="mood-btn" data-mood="very-happy" data-message="You're feeling very happy today!">
+        <span class="emoji">😄</span>
+        <span class="label">Very Happy</span>
+      </button>
+      <button type="button" class="mood-btn" data-mood="happy" data-message="You're feeling happy today!">
+        <span class="emoji">🙂</span>
+        <span class="label">Happy</span>
+      </button>
+      <button type="button" class="mood-btn" data-mood="excited" data-message="You're feeling excited today!">
+        <span class="emoji">🤩</span>
+        <span class="label">Excited</span>
+      </button>
+      <button type="button" class="mood-btn" data-mood="grateful" data-message="You're feeling grateful today.">
+        <span class="emoji">🙏</span>
+        <span class="label">Grateful</span>
+      </button>
+      <button type="button" class="mood-btn" data-mood="calm" data-message="You're feeling calm today.">
+        <span class="emoji">😌</span>
+        <span class="label">Calm</span>
+      </button>
+      <button type="button" class="mood-btn" data-mood="neutral" data-message="You're feeling neutral today.">
+        <span class="emoji">😐</span>
+        <span class="label">Neutral</span>
+      </button>
+      <button type="button" class="mood-btn" data-mood="tired" data-message="You're feeling tired today. Rest when you can.">
+        <span class="emoji">😴</span>
+        <span class="label">Tired</span>
+      </button>
+      <button type="button" class="mood-btn" data-mood="anxious" data-message="You're feeling anxious today. Take a breath — you've got this.">
+        <span class="emoji">😰</span>
+        <span class="label">Anxious</span>
+      </button>
+      <button type="button" class="mood-btn" data-mood="sad" data-message="You're feeling sad today. Hope things get better!">
+        <span class="emoji">😢</span>
+        <span class="label">Sad</span>
+      </button>
+      <button type="button" class="mood-btn" data-mood="very-sad" data-message="You're feeling very sad today. Sending support your way.">
+        <span class="emoji">😭</span>
+        <span class="label">Very Sad</span>
+      </button>
+    </div>
+
+    <!-- Message shown after clicking a mood -->
+    <p class="message" id="message" aria-live="polite"></p>
+    <!-- Last selected time: "Last mood selected at HH:MM" -->
+    <p class="last-selected" id="last-selected"></p>
+
+    <!-- Summary: how many times each mood was clicked this session -->
+    <section class="summary" aria-label="Session counts">
+      <div class="summary-header">
+        <h2>This session</h2>
+        <button type="button" class="btn-reset" id="reset-btn">Reset</button>
+      </div>
+      <ul id="summary-list">
+        <li><span>Very Happy</span> <span id="count-very-happy">0</span></li>
+        <li><span>Happy</span> <span id="count-happy">0</span></li>
+        <li><span>Excited</span> <span id="count-excited">0</span></li>
+        <li><span>Grateful</span> <span id="count-grateful">0</span></li>
+        <li><span>Calm</span> <span id="count-calm">0</span></li>
+        <li><span>Neutral</span> <span id="count-neutral">0</span></li>
+        <li><span>Tired</span> <span id="count-tired">0</span></li>
+        <li><span>Anxious</span> <span id="count-anxious">0</span></li>
+        <li><span>Sad</span> <span id="count-sad">0</span></li>
+        <li><span>Very Sad</span> <span id="count-very-sad">0</span></li>
+      </ul>
+    </section>
+  </div>
+
+  <script>
+    // Session counts: one per mood (resets on page refresh or when you click Reset)
+    const counts = {
+      'very-happy': 0, 'happy': 0, 'excited': 0, 'grateful': 0, 'calm': 0,
+      'neutral': 0, 'tired': 0, 'anxious': 0, 'sad': 0, 'very-sad': 0
+    };
+
+    const messageEl = document.getElementById('message');
+    const lastSelectedEl = document.getElementById('last-selected');
+    const moodBtns = document.querySelectorAll('.mood-btn');
+    const resetBtn = document.getElementById('reset-btn');
+
+    // Format current time as HH:MM (24-hour)
+    function getTimeHHMM() {
+      var d = new Date();
+      var h = d.getHours();
+      var m = d.getMinutes();
+      return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+    }
+
+    // Helper: update all count spans from the counts object
+    function updateSummary() {
+      Object.keys(counts).forEach(function (mood) {
+        var el = document.getElementById('count-' + mood);
+        if (el) el.textContent = counts[mood];
+      });
+    }
+
+    // Reset: set all counts to 0, clear message, last-selected time, and selection
+    resetBtn.addEventListener('click', function () {
+      Object.keys(counts).forEach(function (mood) { counts[mood] = 0; });
+      updateSummary();
+      messageEl.textContent = '';
+      lastSelectedEl.textContent = '';
+      moodBtns.forEach(function (b) { b.classList.remove('selected'); });
+    });
+
+    // When a mood is clicked: play scale animation, highlight, show message, update time, bump count
+    moodBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var mood = btn.getAttribute('data-mood');
+        var msg = btn.getAttribute('data-message');
+
+        // Subtle scale animation: add .pop class then remove after animation ends
+        btn.classList.remove('pop');
+        btn.offsetWidth; // force reflow so animation runs again
+        btn.classList.add('pop');
+        setTimeout(function () { btn.classList.remove('pop'); }, 300);
+
+        moodBtns.forEach(function (b) { b.classList.remove('selected'); });
+        btn.classList.add('selected');
+        messageEl.textContent = msg;
+        lastSelectedEl.textContent = 'Last mood selected at ' + getTimeHHMM();
+        counts[mood] += 1;
+        updateSummary();
+      });
+    });
+  </script>
+</body>
+</html>
